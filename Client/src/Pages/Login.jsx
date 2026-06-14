@@ -6,6 +6,7 @@ import { useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { auth, provider } from '../lib/FirebaseAuth'
 import { setUserData } from '../Redux/UserSlice'
+import { api } from '../lib/api'
 
 const cardVariants = {
 	initial: { opacity: 0, scale: 0.98, y: 10 },
@@ -44,7 +45,7 @@ const Login = () => {
 				photoURL: data.user.photoURL,
 			}
 
-			const response = await axios.post('http://localhost:5000/api/users/google', payload, {
+			const response = await axios.post(api.url('/api/users/google'), payload, {
 				withCredentials: true,
 			})
 

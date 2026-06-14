@@ -3,10 +3,11 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link, useSearchParams } from 'react-router-dom'
 import { setUserData } from '../Redux/UserSlice'
-import { Wand2, Copy, Check, Loader2, LogOut, ChevronDown, ExternalLink, MessageCircle, Mail } from 'lucide-react'
+import { Wand2, Copy, Check, Loader2, LogOut, ChevronDown, ExternalLink, MessageCircle, Mail, Menu, X } from 'lucide-react'
 import { signOut } from 'firebase/auth'
 import { auth } from '../lib/FirebaseAuth'
 import { motion } from 'motion/react'
+import { api } from '../lib/api'
 
 const tones = [
   { key: 'balanced', label: 'Balanced' },
@@ -52,6 +53,7 @@ const Dashboard = () => {
   const [detecting, setDetecting] = useState(false)
   const [copied, setCopied] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [analysis, setAnalysis] = useState(defaultAnalysis)
   const [outputAnalysis, setOutputAnalysis] = useState(defaultAnalysis)
   const menuRef = useRef(null)
@@ -68,7 +70,7 @@ const Dashboard = () => {
     setDetecting(true)
     detectTimer.current = setTimeout(async () => {
       try {
-        const res = await axios.post('http://localhost:5000/api/detect', { text: inputText }, { timeout: 10000 })
+        const res = await axios.post(api.url('/api/detect'), { text: inputText }, { timeout: 10000 })
         setAnalysis(res.data)
       } catch {
         setAnalysis(defaultAnalysis)
@@ -84,7 +86,7 @@ const Dashboard = () => {
       setOutputAnalysis(defaultAnalysis)
       return
     }
-    axios.post('http://localhost:5000/api/detect', { text: outputText }, { timeout: 10000 })
+    axios.post(api.url('/api/detect'), { text: outputText }, { timeout: 10000 })
       .then(res => setOutputAnalysis(res.data))
       .catch(() => {})
   }, [outputText])
@@ -96,7 +98,7 @@ const Dashboard = () => {
     const verifyPayment = async () => {
       setSyncingPayment(true)
       try {
-        const response = await axios.get('http://localhost:5000/api/payments/verify-session', {
+        const response = await axios.get(api.url('/api/payments/verify-session'), {
           params: { sessionId, email: user.email },
           withCredentials: true,
         })
@@ -125,7 +127,7 @@ const Dashboard = () => {
     setOutputText('')
     lastInputRef.current = inputText
     try {
-      const response = await axios.post('http://localhost:5000/api/humanize', {
+      const response = await axios.post(api.url('/api/humanize'), {
         text: inputText,
         tone: selectedTone,
       }, { timeout: 30000 })
@@ -146,7 +148,7 @@ const Dashboard = () => {
     if (hasOutputRef.current && lastInputRef.current && !loading) {
       setLoading(true)
       setOutputText('')
-      axios.post('http://localhost:5000/api/humanize', {
+      axios.post(api.url('/api/humanize'), {
         text: lastInputRef.current,
         tone: selectedTone,
       }, { timeout: 30000 }).then(res => {
@@ -183,8 +185,8 @@ const Dashboard = () => {
         background: 'radial-gradient(circle at 50% -20%, rgba(79,255,176,0.04) 0%, transparent 50%)'
       }} />
 
-      <motion.nav variants={itemVariants} className="relative z-10 flex items-center justify-between px-6 h-[52px] border-b border-white/[0.07]" style={{ background: 'rgba(11,11,16,0.92)' }}>
-        <Link to="/" className="flex items-center gap-1.5">
+      <motion.nav variants={itemVariants} className="relative z-10 flex items-center justify-between px-4 sm:px-6 h-[52px] border-b border-white/[0.07]" style={{ background: 'rgba(11,11,16,0.92)' }}>
+        <Link to="/" className="flex items-center gap-1.5 shrink-0">
           <motion.div whileHover={{ scale: 1.1 }} className="w-[7px] h-[7px] rounded-full" style={{ background: '#4fffb0' }} />
           <span className="text-sm font-medium" style={{ color: '#f0f0f5' }}>HumanizeAI</span>
         </Link>
@@ -193,7 +195,15 @@ const Dashboard = () => {
             <motion.a whileHover={{ color: '#4fffb0' }} className="cursor-pointer" onClick={() => window.location.href = '/'}>Pricing</motion.a>
             <motion.a whileHover={{ color: '#4fffb0' }} className="cursor-pointer" onClick={() => window.location.href = '/'}>Docs</motion.a>
           </div>
-        <div className="flex items-center gap-3">
+          <motion.button
+            whileTap={{ scale: 0.9 }}
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="sm:hidden p-1.5 rounded-lg"
+            style={{ color: 'rgba(255,255,255,0.5)' }}
+          >
+            {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+          </motion.button>
+        <div className="flex items-center gap-2 sm:gap-3">
           {user ? (
             <div className="relative" ref={menuRef}>
               <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => setUserMenuOpen(!userMenuOpen)} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-colors" style={{ background: 'rgba(255,255,255,0.04)', border: '0.5px solid rgba(255,255,255,0.08)', color: '#f0f0f5' }}>
@@ -231,48 +241,72 @@ const Dashboard = () => {
         </div>
       </motion.nav>
 
+      {mobileMenuOpen && (
+        <motion.div
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: 'auto' }}
+          exit={{ opacity: 0, height: 0 }}
+          className="sm:hidden overflow-hidden border-b"
+          style={{ borderColor: 'rgba(255,255,255,0.07)', background: 'rgba(11,11,16,0.98)' }}
+        >
+          <div className="flex flex-col px-4 py-3 gap-3 text-sm">
+            {['Features', 'Pricing', 'Docs'].map(item => (
+              <motion.a
+                key={item}
+                whileTap={{ scale: 0.97 }}
+                className="cursor-pointer py-1.5"
+                style={{ color: 'rgba(255,255,255,0.55)' }}
+                onClick={() => { window.location.href = '/'; setMobileMenuOpen(false) }}
+              >
+                {item}
+              </motion.a>
+            ))}
+          </div>
+        </motion.div>
+      )}
+
       {syncingPayment && (
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="relative z-10 flex items-center justify-center gap-2 py-2 text-xs" style={{ background: 'rgba(79,255,176,0.06)', color: '#4fffb0' }}>
           <Loader2 size={12} className="animate-spin" /> Syncing your payment...
         </motion.div>
       )}
 
-      <motion.section variants={containerVariants} className="relative z-10 px-6 pt-12 pb-8 text-center">
-        <motion.div variants={itemVariants} className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider px-3 py-1 rounded-full mb-5" style={{ border: '1px solid rgba(79,255,176,0.18)', color: '#4fffb0', background: 'rgba(79,255,176,0.06)' }}>
+      <motion.section variants={containerVariants} className="relative z-10 px-4 sm:px-6 pt-10 sm:pt-12 pb-6 sm:pb-8 text-center">
+        <motion.div variants={itemVariants} className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] uppercase tracking-wider px-3 py-1 rounded-full mb-4 sm:mb-5" style={{ border: '1px solid rgba(79,255,176,0.18)', color: '#4fffb0', background: 'rgba(79,255,176,0.06)' }}>
           <motion.div animate={{ scale: [1, 1.3, 1] }} transition={{ repeat: Infinity, duration: 2 }} className="w-1.5 h-1.5 rounded-full" style={{ background: '#4fffb0' }} />
           AI Text Humanizer
         </motion.div>
-        <motion.h1 variants={itemVariants} className="text-4xl font-bold leading-tight tracking-tight mb-3" style={{ color: '#f0f0f5' }}>
+        <motion.h1 variants={itemVariants} className="text-2xl sm:text-3xl md:text-4xl font-bold leading-tight tracking-tight mb-3 px-2" style={{ color: '#f0f0f5' }}>
           Make AI text sound <motion.em whileHover={{ scale: 1.02 }} className="not-italic inline-block" style={{ color: '#4fffb0' }}>genuinely</motion.em> human
         </motion.h1>
-        <motion.p variants={itemVariants} className="text-sm max-w-md mx-auto leading-relaxed mb-6" style={{ color: 'rgba(255,255,255,0.45)' }}>
+        <motion.p variants={itemVariants} className="text-xs sm:text-sm max-w-md mx-auto leading-relaxed mb-6 px-2" style={{ color: 'rgba(255,255,255,0.45)' }}>
           Paste any AI-generated paragraph. Detect robotic patterns, rewrite with natural rhythm, and score exactly how human it sounds.
         </motion.p>
-        <motion.div variants={itemVariants} className="flex items-center justify-center gap-8">
+        <motion.div variants={itemVariants} className="flex items-center justify-center gap-6 sm:gap-8 flex-wrap">
           {[
             { num: '98%', label: 'Detection rate' },
             { num: '4 modes', label: 'Tone styles' },
             { num: '<3s', label: 'Avg response' },
           ].map((s, i) => (
-            <motion.div key={i} whileHover={{ y: -3 }} className="text-center">
-              <div className="text-xl font-semibold" style={{ color: '#f0f0f5' }}>{s.num}</div>
-              <div className="text-[11px] mt-0.5" style={{ color: 'rgba(255,255,255,0.35)' }}>{s.label}</div>
+            <motion.div key={i} whileHover={{ y: -3 }} className="text-center min-w-[80px]">
+              <div className="text-lg sm:text-xl font-semibold" style={{ color: '#f0f0f5' }}>{s.num}</div>
+              <div className="text-[10px] sm:text-[11px] mt-0.5" style={{ color: 'rgba(255,255,255,0.35)' }}>{s.label}</div>
             </motion.div>
           ))}
         </motion.div>
       </motion.section>
 
-      <motion.section variants={containerVariants} className="relative z-10 px-5 pb-6">
-        <motion.div variants={itemVariants} className="flex items-center gap-2 mb-3">
+      <motion.section variants={containerVariants} className="relative z-10 px-4 sm:px-5 pb-6">
+        <motion.div variants={itemVariants} className="flex flex-wrap items-center gap-2 mb-3">
           <span className="text-[11px]" style={{ color: 'rgba(255,255,255,0.35)' }}>Tone:</span>
-          <div className="flex gap-1">
+          <div className="flex gap-1 flex-wrap">
             {tones.map(t => (
               <motion.button
                 key={t.key}
                 whileHover={{ scale: 1.04 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setSelectedTone(t.key)}
-                className="text-[11px] px-3 py-1.5 rounded-lg transition-all"
+                className="text-[11px] px-2.5 sm:px-3 py-1.5 rounded-lg transition-all"
                 style={{
                   border: `0.5px solid ${selectedTone === t.key ? 'rgba(79,255,176,0.35)' : 'rgba(255,255,255,0.1)'}`,
                   background: selectedTone === t.key ? 'rgba(79,255,176,0.12)' : 'rgba(255,255,255,0.03)',
@@ -283,13 +317,13 @@ const Dashboard = () => {
               </motion.button>
             ))}
           </div>
-          <div className="flex-1" />
+          <div className="hidden sm:block flex-1" />
           <motion.button
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.97 }}
             onClick={handleHumanize}
             disabled={loading || inputText.trim().length < 10}
-            className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold transition-all disabled:opacity-40"
+            className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold transition-all disabled:opacity-40 w-full sm:w-auto justify-center"
             style={{ background: '#4fffb0', color: '#0b0b10' }}
           >
             {loading ? <Loader2 size={14} className="animate-spin" /> : <Wand2 size={14} />}
@@ -297,7 +331,7 @@ const Dashboard = () => {
           </motion.button>
         </motion.div>
 
-        <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-2 sm:gap-3">
           <motion.div whileHover={{ y: -2 }} className="rounded-xl overflow-hidden" style={{ border: '0.5px solid rgba(255,255,255,0.09)', background: 'rgba(255,255,255,0.03)' }}>
             <div className="flex items-center justify-between px-3.5 py-2 border-b" style={{ borderColor: 'rgba(255,255,255,0.07)', background: 'rgba(255,255,255,0.02)' }}>
               <span className="text-[10px] uppercase tracking-wider font-medium" style={{ color: 'rgba(255,255,255,0.3)' }}>AI-generated text</span>
@@ -360,8 +394,8 @@ const Dashboard = () => {
         </motion.div>
       </motion.section>
 
-      <motion.section variants={containerVariants} className="relative z-10 px-5 pb-2">
-        <motion.div variants={itemVariants} className="grid grid-cols-2 md:grid-cols-4 gap-1.5">
+      <motion.section variants={containerVariants} className="relative z-10 px-4 sm:px-5 pb-2">
+        <motion.div variants={itemVariants} className="grid grid-cols-2 md:grid-cols-4 gap-1.5 sm:gap-2">
           {[
             { label: 'Humanization', value: outputText ? outputAnalysis.metrics?.humanization ?? analysis.metrics.humanization : analysis.metrics.humanization, suffix: '%', sub: 'overall score', barColor: '#4fffb0' },
             { label: 'Burstiness', value: outputText ? outputAnalysis.metrics?.burstiness ?? analysis.metrics.burstiness : analysis.metrics.burstiness, suffix: '%', sub: 'sentence variety', barColor: '#5dcaa5' },
@@ -398,12 +432,12 @@ const Dashboard = () => {
         </motion.div>
       </motion.section>
 
-      <motion.section variants={containerVariants} className="relative z-10 px-5 py-6 mt-4 border-t" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+      <motion.section variants={containerVariants} className="relative z-10 px-4 sm:px-5 py-6 mt-4 border-t" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
         <motion.div variants={itemVariants} className="flex items-center gap-2 mb-4">
           <span className="text-[10px] uppercase tracking-wider font-medium" style={{ color: 'rgba(255,255,255,0.25)' }}>How it works</span>
           <div className="flex-1 h-[0.5px]" style={{ background: 'rgba(255,255,255,0.06)' }} />
         </motion.div>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-1.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-1.5">
           {steps.map((s, i) => (
             <motion.div
               key={i}
@@ -432,10 +466,10 @@ const Dashboard = () => {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.4 }}
-        className="relative z-10 border-t px-6 py-8 mt-4"
+        className="relative z-10 border-t px-4 sm:px-6 py-8 mt-4"
         style={{ borderColor: 'rgba(255,255,255,0.06)', background: 'rgba(11,11,16,0.95)' }}
       >
-        <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
+        <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8">
           <div className="md:col-span-1">
             <div className="flex items-center gap-1.5 mb-3">
               <div className="w-[7px] h-[7px] rounded-full" style={{ background: '#4fffb0' }} />

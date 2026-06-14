@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { auth } from '../lib/FirebaseAuth'
+import { api } from '../lib/api'
 
 const PricingCard = ({ title, price, description, features, highlighted = false, ctaLabel, ctaTo = '/login', isCheckoutPlan = false, planKey }) => {
   const navigate = useNavigate()
@@ -35,7 +36,7 @@ const PricingCard = ({ title, price, description, features, highlighted = false,
     setLoading(true)
 
     try {
-      const response = await axios.post('http://localhost:5000/api/payments/checkout-session', {
+      const response = await axios.post(api.url('/api/payments/checkout-session'), {
         planKey,
         email: user?.email || auth.currentUser?.email,
       }, {

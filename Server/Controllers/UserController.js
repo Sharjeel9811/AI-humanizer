@@ -57,8 +57,8 @@ export const googleAuth = async (req, res) => {
     return res.status(201).json({ message: "User created successfully", user: newUser, token });
 
   } catch (error) {
-    console.error("googleAuth error:", error);
-    return res.status(500).json({ message: "Server error" });
+    console.error("googleAuth error:", error.message);
+    return res.status(500).json({ message: "Database not connected. Please check MongoDB configuration." });
   }
 
 };

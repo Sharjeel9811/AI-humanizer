@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 import { useDispatch } from 'react-redux'
 import { auth } from './lib/FirebaseAuth'
 import { setUserData } from './Redux/UserSlice'
+import { api } from './lib/api'
 import Dashboard from './Pages/Dashboard'
 import Home from './Pages/Home'
 import Login from './Pages/Login'
@@ -22,7 +23,7 @@ const App = () => {
       }
 
       try {
-        const response = await axios.get('http://localhost:5000/api/users/me', {
+        const response = await axios.get(api.url('/api/users/me'), {
           params: { email: firebaseUser.email },
           withCredentials: true,
         })

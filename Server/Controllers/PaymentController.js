@@ -1,7 +1,12 @@
 import Stripe from 'stripe';
 import User from '../Models/UserModel.js';
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+let stripe;
+try {
+  stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+} catch (e) {
+  console.warn('Stripe not initialized:', e.message);
+}
 
 const PLAN_CONFIG = {
   pro: {
